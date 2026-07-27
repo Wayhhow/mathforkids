@@ -1,0 +1,289 @@
+/* ==========================================================================
+   vertical.css — 竖式专用样式
+   支持类型：整数乘法 / 整数除法 / 小数加减乘 / 十几乘十几速算
+   ========================================================================== */
+
+/* 横向可滚动容器 */
+.vertical-container {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: var(--sp-3) var(--sp-2);
+  margin-inline: calc(-1 * var(--sp-2));
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+.vertical-container::-webkit-scrollbar { height: 8px; }
+.vertical-container::-webkit-scrollbar-thumb {
+  background: var(--area, var(--c-big));
+  border-radius: var(--r-pill);
+}
+
+/* ===== 通用竖式画板 ===== */
+.v-board {
+  display: inline-block;
+  padding: var(--sp-4);
+  background: var(--bg-card);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-sm);
+  font-family: var(--font-num);
+  font-size: var(--fs-xl);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  min-width: min(100%, 280px);
+}
+
+/* ===== 行 ===== */
+.v-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 1.6em;
+  gap: 0;
+}
+
+/* ===== 单元格 ===== */
+.v-cell {
+  width: 0.85em;
+  min-width: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-xs);
+  transition: background var(--t-base) var(--ease-out),
+              transform var(--t-base) var(--ease-spring),
+              color var(--t-base);
+  padding: 2px 0;
+}
+
+.v-cell.blank {
+  visibility: hidden;
+}
+
+.v-cell.active {
+  background: var(--area-soft, var(--c-big-soft));
+  color: var(--area-ink, var(--c-big-ink));
+  transform: scale(1.15);
+  font-weight: 700;
+  box-shadow: 0 0 0 2px var(--area, var(--c-big));
+  z-index: 1;
+}
+
+.v-cell.reveal {
+  animation: pop var(--t-slow) var(--ease-spring) both;
+}
+
+.v-cell.result {
+  color: var(--c-star);
+  font-weight: 700;
+}
+
+.v-cell.result.active {
+  background: var(--c-star-soft);
+  color: var(--c-star);
+  box-shadow: 0 0 0 2px var(--c-star);
+}
+
+/* ===== 运算符 ===== */
+.v-op {
+  width: 1.2em;
+  min-width: 36px;
+  text-align: center;
+  color: var(--text-soft);
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ===== 横线 ===== */
+.v-line {
+  border-top: 3px solid var(--text);
+  height: 0;
+  margin: 3px 0;
+  flex-shrink: 0;
+}
+
+.v-mul .v-line,
+.v-decimal .v-line {
+  margin-left: 1.2em;
+}
+
+/* ===== 小数点 ===== */
+.v-decimal-point {
+  width: 0.4em;
+  min-width: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+/* ===== 步骤说明 ===== */
+.v-step-text {
+  margin-top: var(--sp-3);
+  padding: var(--sp-3);
+  background: var(--area-soft, var(--bg-soft));
+  border-radius: var(--r-md);
+  font-size: var(--fs-md);
+  font-family: var(--font-body);
+  color: var(--area-ink, var(--text));
+  text-align: center;
+  line-height: 1.5;
+}
+
+/* ===== 除法专用 ===== */
+.v-div .div-q-row {
+  margin-bottom: 2px;
+}
+
+.v-div .div-d-row {
+  padding-bottom: 2px;
+}
+
+.div-left-pad {
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.div-divisor {
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  padding-right: 0.1em;
+  flex-shrink: 0;
+}
+
+.div-bracket {
+  font-size: 1.3em;
+  font-weight: 400;
+  margin-right: 0.15em;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.v-cell.product {
+  color: var(--text);
+}
+
+.v-cell.diff {
+  color: var(--text);
+}
+
+.div-work-line {
+  border-top: 2px solid var(--text-soft);
+  height: 0;
+  margin: 1px 0;
+}
+
+.div-main-line {
+  border-top: 3px solid var(--text);
+  height: 0;
+  margin: 2px 0;
+}
+
+.div-remainder-text {
+  font-size: 0.9em;
+  color: var(--text-soft);
+  font-style: italic;
+}
+
+/* ===== 十几乘十几速算法 ===== */
+.v-teens {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  align-items: center;
+  padding: var(--sp-5);
+  min-width: min(100%, 340px);
+}
+
+.teens-problem {
+  font-size: 1.4em;
+  font-weight: 700;
+  text-align: center;
+  color: var(--text);
+}
+
+.teens-num {
+  color: var(--area-ink, var(--text));
+}
+
+.teens-op {
+  color: var(--text-soft);
+}
+
+.teens-result-row {
+  display: flex;
+  gap: var(--sp-3);
+  justify-content: center;
+}
+
+.teens-result-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.teens-label {
+  font-size: 0.5em;
+  color: var(--text-soft);
+  font-family: var(--font-body);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.teens-digit {
+  width: 2.5em;
+  height: 2.5em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-md);
+  font-size: 1.5em;
+  font-weight: 700;
+  background: var(--bg-soft);
+  border: 3px solid transparent;
+  transition: all var(--t-base) var(--ease-spring);
+  color: var(--text);
+}
+
+.teens-digit.active {
+  background: var(--area-soft, var(--c-star-soft));
+  color: var(--area-ink, var(--c-star));
+  border-color: var(--area, var(--c-star));
+  transform: scale(1.15);
+  box-shadow: 0 0 0 3px var(--area-soft, var(--c-star-soft));
+}
+
+.teens-digit.hidden {
+  color: var(--text-muted, #ccc);
+  background: var(--bg-soft);
+}
+
+.teens-explain {
+  font-size: 0.45em;
+  font-family: var(--font-body);
+  color: var(--text-soft);
+  text-align: center;
+  min-height: 1.5em;
+  max-width: 5em;
+  line-height: 1.3;
+}
+
+.teens-final {
+  font-size: 1.2em;
+  font-weight: 700;
+  text-align: center;
+  padding: var(--sp-3);
+  background: var(--area-soft, var(--bg-soft));
+  border-radius: var(--r-md);
+}
+
+.teens-final-num {
+  color: var(--c-star);
+  font-size: 1.3em;
+}

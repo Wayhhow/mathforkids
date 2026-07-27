@@ -1,0 +1,20 @@
+# IDE / 内部文档
+.trae/
+.uploads/
+
+# 调试 / 测试产物
+test_*.mjs
+test_*.html
+*_preview.png
+edge_test.png
+layout_check*.png
+
+# OCR 语言数据（体积大，应用不需要）
+*.traineddata
+
+# 语音生成脚本（开发用）
+generate_sounds.py
+
+# 系统文件
+Thumbs.db
+.DS_Store

@@ -1,0 +1,110 @@
+/* ==========================================================================
+   tokens.css — 设计令牌（CSS 变量）
+   依据实施计划 7.1 节：区域色 / 语义色 / 背景 / 文字 / 圆角 / 阴影 / 字体 / 动画
+   儿童友好：暖色奶白底、大圆角、柔和投影、圆润字体
+   ========================================================================== */
+
+:root {
+  /* ---- 区域主题色（4 大知识区）---- */
+  --c-big: #3FA9F5;   /* 大数的认识 · 数字星球 · 蓝 */
+  --c-mul: #FF9F40;   /* 三位数乘两位数 · 乘法城堡 · 橙 */
+  --c-law: #5BC85B;   /* 运算律 · 魔法森林 · 绿 */
+  --c-div: #9B6EE8;   /* 三位数除以两位数 · 除法矿山 · 紫 */
+
+  /* 区域柔化底色（卡片底纹 / 标签背景） */
+  --c-big-soft: #E3F2FE;
+  --c-mul-soft: #FFEFDC;
+  --c-law-soft: #E4F6E4;
+  --c-div-soft: #EEE6FB;
+
+  /* 区域深色墨水（保证文字对比度 >= 4.5:1） */
+  --c-big-ink: #1A6FB0;
+  --c-mul-ink: #B5651A;
+  --c-law-ink: #2E8B2E;
+  --c-div-ink: #6A45B0;
+
+  /* ---- 语义色 ---- */
+  --c-correct: #34C759;  /* 正确 · 绿 */
+  --c-wrong:   #FF6B6B;  /* 错误 · 柔和红，不刺眼 */
+  --c-star:    #FFD33D;  /* 星星 · 金 */
+  --c-correct-soft: #E7F8EC;
+  --c-wrong-soft:   #FFE9E9;
+  --c-star-soft:    #FFF6CF;
+
+  /* ---- 背景：温暖低饱和奶白，护眼 ---- */
+  --bg: #FFF8EE;
+  --bg-card: #FFFFFF;
+  --bg-soft: #FBF1E2;     /* 次级背景 / 进度槽 / 输入底 */
+  --bg-mask: rgba(45, 42, 50, 0.45);
+
+  /* ---- 文字：高对比但不刺眼 ---- */
+  --text: #2D2A32;
+  --text-soft: #6B6471;
+  --text-muted: #9A93A0;
+  --text-inverse: #FFFFFF;
+
+  /* ---- 圆角（偏大，亲和）---- */
+  --r-xs: 8px;
+  --r-sm: 12px;
+  --r-md: 20px;
+  --r-lg: 32px;
+  --r-pill: 999px;
+
+  /* ---- 阴影：柔和、带触感底投影 ---- */
+  --shadow-sm: 0 2px 0 rgba(0, 0, 0, .05), 0 4px 12px rgba(0, 0, 0, .05);
+  --shadow:    0 6px 0 rgba(0, 0, 0, .06), 0 8px 24px rgba(0, 0, 0, .06);
+  --shadow-lg: 0 10px 0 rgba(0, 0, 0, .06), 0 16px 40px rgba(0, 0, 0, .10);
+  --shadow-inset: inset 0 2px 4px rgba(0, 0, 0, .06);
+
+  /* ---- 字体 ---- */
+  --font-title: "ZCOOL KuaiLe", "Noto Sans SC", system-ui, sans-serif;
+  --font-num:   "Baloo 2", "Noto Sans SC", ui-monospace, monospace;
+  --font-body:  "Noto Sans SC", system-ui, -apple-system, sans-serif;
+
+  /* 字号阶梯（移动优先，略放大便于阅读） */
+  --fs-xs: 13px;
+  --fs-sm: 15px;
+  --fs-md: 17px;
+  --fs-lg: 20px;
+  --fs-xl: 26px;
+  --fs-2xl: 34px;
+  --fs-3xl: 44px;
+
+  /* 行高 */
+  --lh-tight: 1.2;
+  --lh-normal: 1.5;
+
+  /* ---- 间距阶梯 ---- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+
+  /* ---- 动画时长（按钮即时响应）---- */
+  --t-fast: 120ms;
+  --t-base: 220ms;
+  --t-slow: 420ms;
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+
+  /* ---- z-index 层级 ---- */
+  --z-base: 1;
+  --z-toast: 800;
+  --z-modal: 1000;
+  --z-confetti: 1100;
+}
+
+/* 区域主题动态切换：在 .area-* 容器上注入对应主色变量，
+   子组件统一用 var(--area) 即可跟随当前区域配色 */
+.area-big { --area: var(--c-big); --area-soft: var(--c-big-soft); --area-ink: var(--c-big-ink); }
+.area-mul { --area: var(--c-mul); --area-soft: var(--c-mul-soft); --area-ink: var(--c-mul-ink); }
+.area-law { --area: var(--c-law); --area-soft: var(--c-law-soft); --area-ink: var(--c-law-ink); }
+.area-div { --area: var(--c-div); --area-soft: var(--c-div-soft); --area-ink: var(--c-div-ink); }
+.area-decimal { --area: #00B8A9; --area-soft: #D4F5F2; --area-ink: #007A6E; }
+.area-teens { --area: #F78FB3; --area-soft: #FDE4ED; --area-ink: #C44E78; }
+.area-mental { --area: #E6B800; --area-soft: #FFF4CC; --area-ink: #997A00; }
+.area-chinese { --area: #E74C3C; --area-soft: #FDEAE8; --area-ink: #A93226; }
+.area-english { --area: #2E86C1; --area-soft: #D6EAF8; --area-ink: #1B4F72; }

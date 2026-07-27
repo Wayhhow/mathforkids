@@ -1,0 +1,112 @@
+/* ==========================================================================
+   base.css — reset / 排版 / 可访问性
+   ========================================================================== */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+* { margin: 0; padding: 0; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100dvh;
+  font-family: var(--font-body);
+  font-size: var(--fs-md);
+  line-height: var(--lh-normal);
+  color: var(--text);
+  background-color: var(--bg);
+  /* 温暖柔和的氛围底纹，取代纯色背景 */
+  background-image:
+    radial-gradient(1200px 600px at 100% -10%, rgba(255, 159, 64, .10), transparent 60%),
+    radial-gradient(1000px 500px at -10% 110%, rgba(155, 110, 232, .10), transparent 60%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+img, svg, canvas, video { display: block; max-width: 100%; }
+
+button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button { background: none; border: none; cursor: pointer; }
+
+a { color: inherit; text-decoration: none; }
+
+ul, ol { list-style: none; }
+
+h1, h2, h3 {
+  font-family: var(--font-title);
+  line-height: var(--lh-tight);
+  font-weight: 400; /* ZCOOL KuaiLe 单字重 */
+}
+
+p { line-height: var(--lh-normal); }
+
+/* 数字 / 竖式使用圆润等宽数字字体 */
+.num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+.title { font-family: var(--font-title); line-height: var(--lh-tight); }
+
+/* ---- 可访问性 ---- */
+
+/* 键盘焦点：清晰可见的描边，不影响触屏 */
+:focus-visible {
+  outline: 3px solid var(--c-big);
+  outline-offset: 2px;
+  border-radius: var(--r-xs);
+}
+
+/* 鼠标点击不显示焦点环（仅保留键盘） */
+:focus:not(:focus-visible) { outline: none; }
+
+/* 屏幕阅读器专用：视觉隐藏但可读 */
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* 跳过链接 */
+.skip-link {
+  position: absolute;
+  left: -999px;
+  top: var(--sp-2);
+  z-index: var(--z-modal);
+  padding: var(--sp-2) var(--sp-4);
+  background: var(--text);
+  color: var(--text-inverse);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-sm);
+}
+.skip-link:focus { left: var(--sp-2); }
+
+/* 选中文字配色 */
+::selection { background: var(--c-star); color: var(--text); }
+
+/* ---- prefers-reduced-motion：关闭所有动画与过渡 ---- */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

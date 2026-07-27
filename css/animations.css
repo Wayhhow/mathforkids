@@ -1,0 +1,71 @@
+/* ==========================================================================
+   animations.css — keyframes 动画库
+   bounce / shake / starFly / slideInRight / pulse / pop
+   配合 prefers-reduced-motion 仅保留颜色反馈
+   ========================================================================== */
+
+/* 上跳：答对反馈 */
+@keyframes bounce {
+  0%   { transform: translateY(0); }
+  25%  { transform: translateY(-14px); }
+  50%  { transform: translateY(0); }
+  65%  { transform: translateY(-6px); }
+  100% { transform: translateY(0); }
+}
+
+/* 抖动：答错反馈 */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-6px); }
+  80% { transform: translateX(6px); }
+}
+
+/* 星星飞入 */
+@keyframes starFly {
+  0%   { opacity: 0; transform: translate(0, 40px) scale(.2) rotate(-30deg); }
+  60%  { opacity: 1; transform: translate(0, -8px) scale(1.15) rotate(8deg); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1) rotate(0); }
+}
+
+/* Toast 滑入 / 滑出 */
+@keyframes slideInRight {
+  0%   { opacity: 0; transform: translateX(120%); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+@keyframes slideOutRight {
+  0%   { opacity: 1; transform: translateX(0); }
+  100% { opacity: 0; transform: translateX(120%); }
+}
+
+/* 脉冲：高亮提醒 */
+@keyframes pulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(63, 169, 245, .4); }
+  50%      { transform: scale(1.04); box-shadow: 0 0 0 10px rgba(63, 169, 245, 0); }
+}
+
+/* 弹出：揭示 / 勋章 */
+@keyframes pop {
+  0%   { opacity: 0; transform: scale(.4); }
+  70%  { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* ---- 通用动画类（供 JS 动态添加） ---- */
+.anim-bounce  { animation: bounce var(--t-slow) var(--ease-spring); }
+.anim-shake   { animation: shake var(--t-base) var(--ease-out); }
+.anim-starFly { animation: starFly var(--t-slow) var(--ease-spring) both; }
+.anim-pulse   { animation: pulse 1.4s var(--ease-out) infinite; }
+.anim-pop     { animation: pop var(--t-slow) var(--ease-spring) both; }
+
+/* ---- prefers-reduced-motion：仅保留颜色反馈，关闭位移/旋转 ---- */
+@media (prefers-reduced-motion: reduce) {
+  .anim-bounce,
+  .anim-shake,
+  .anim-starFly,
+  .anim-pulse,
+  .anim-pop {
+    animation: none !important;
+  }
+}
