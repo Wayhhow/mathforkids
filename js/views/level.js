@@ -372,6 +372,20 @@ function finishLevel(session, root) {
 
   // 更新进度
   state = levelComplete(state, session.areaId, session.levelId, stars, session.score);
+
+  // 关末检查勋章（如 first_pass、area 通关等依赖 progress 的勋章）
+  const newBadges = evaluate(state);
+  if (newBadges.length > 0) {
+    state = { ...state, badges: [...state.badges, ...newBadges] };
+    newBadges.forEach((bid) => {
+      const badge = BADGES.find((b) => b.id === bid);
+      if (badge) {
+        audio.play('badge');
+        showToast(`🏅 获得新勋章：${badge.name}！`, 'success');
+      }
+    });
+  }
+
   store.save(state);
   store.flush();
 
