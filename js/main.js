@@ -14,7 +14,7 @@ import { renderEnglishView } from './views/english.js';
 import { renderMistakeBookView } from './views/mistakeBook.js';
 import { renderRewardsView } from './views/rewards.js';
 import { renderLoginView } from './views/login.js';
-import { getSession } from './supabase.js';
+import { getSession, isSupabaseConfigured } from './supabase.js';
 
 // ---- 注册视图 ----
 registerView('home', () => renderHomeView());
@@ -99,6 +99,11 @@ function startRestTimer() {
 // ---- 路由拦截器：鉴权保护 ----
 setBeforeEnter(async (route) => {
   const session = await getSession();
+
+  // 如果 Supabase 未配置（CDN加载失败或未设置key），跳过登录直接进入
+  if (!session && !isSupabaseConfigured()) {
+    return null;
+  }
 
   if (!session && route.name !== 'login') {
     return 'login';
