@@ -19,6 +19,7 @@ import * as audio from '../audio.js';
 import { evaluate, BADGES } from '../badge.js';
 import { confetti } from '../confetti.js';
 import { ENGLISH_CATEGORIES } from '../data/englishWords.js';
+import { saveQuizRecord } from '../supabase.js';
 
 const QUESTIONS_PER_SESSION = 10;
 
@@ -454,6 +455,16 @@ function finishSession(session, root, ui) {
   const passed = stars > 0;
 
   store.flush();
+
+  saveQuizRecord({
+    subject: 'english',
+    levelId: session.mode, // 'en2cn', 'cn2en', 'spell', 'mixed'
+    score: 0,
+    correctCount: session.correctCount,
+    totalCount: QUESTIONS_PER_SESSION,
+    details: { passed, stars }
+  });
+
   if (passed) audio.play('levelup');
 
   clearChildren(root);

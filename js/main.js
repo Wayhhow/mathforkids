@@ -3,7 +3,7 @@
 // 职责：初始化路由、注册视图、解锁音频、启动休息计时器
 // ==========================================================================
 
-import { startRouter, registerView, navigate } from './router.js';
+import { startRouter, registerView, navigate, setBeforeEnter } from './router.js';
 import * as audio from './audio.js';
 import { restTimer } from './timer.js';
 import * as store from './store.js';
@@ -13,9 +13,12 @@ import { renderChineseView } from './views/chinese.js';
 import { renderEnglishView } from './views/english.js';
 import { renderMistakeBookView } from './views/mistakeBook.js';
 import { renderRewardsView } from './views/rewards.js';
+import { renderLoginView } from './views/login.js';
+import { getSession } from './supabase.js';
 
 // ---- 注册视图 ----
 registerView('home', () => renderHomeView());
+registerView('login', () => renderLoginView());
 registerView('level', (params) => renderLevelView(params));
 registerView('chinese', () => renderChineseView());
 registerView('english', () => renderEnglishView());
@@ -93,15 +96,32 @@ function startRestTimer() {
   });
 }
 
+// ---- 路由拦截器：鉴权保护 ----
+setBeforeEnter(async (route) => {
+  const session = await getSession();
+
+  if (!session && route.name !== 'login') {
+    return 'login';
+  }
+
+  if (session && route.name === 'login') {
+    return 'home';
+  }
+
+  return null; // 允许正常进入
+});
+
+
 // ---- 启动 ----
-function boot() {
+async function boot() {
+  await store.initStoreWithSupabase();
   startRouter();
   startRestTimer();
 }
 
 // DOM 就绪后启动
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', boot);
+  document.addEventListener('DOMContentLoaded', () => boot());
 } else {
   boot();
 }

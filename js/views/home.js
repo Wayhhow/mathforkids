@@ -31,6 +31,15 @@ export function renderHomeView() {
     h('div', { className: 'row', style: { gap: 'var(--sp-2)' } }, [
       h('a', { className: 'btn btn-ghost btn-sm', href: '#/mistakes' }, ['📝 错题本']),
       h('a', { className: 'btn btn-ghost btn-sm', href: '#/rewards' }, ['🏅 勋章']),
+      h('button', {
+        className: 'btn btn-ghost btn-sm',
+        onclick: async () => {
+          const { logout } = await import('../supabase.js');
+          await logout();
+          window.location.hash = '#/login';
+          window.location.reload();
+        }
+      }, ['🚪 注销'])
     ]),
   ]);
   root.appendChild(topbar);

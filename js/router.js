@@ -12,6 +12,7 @@ const ROUTES = [
   { name: 'english',  pattern: /^#\/english$/,                params: [] },
   { name: 'mistakes', pattern: /^#\/mistakes$/,               params: [] },
   { name: 'rewards',  pattern: /^#\/rewards$/,                params: [] },
+  { name: 'login',    pattern: /^#\/login$/,                  params: [] },
 ];
 
 // 视图渲染器注册表：name -> (params) => HTMLElement | string
@@ -49,9 +50,24 @@ export function currentRoute() {
   return current;
 }
 
+// 供外部注入拦截器逻辑
+let beforeEnter = null;
+export function setBeforeEnter(fn) {
+  beforeEnter = fn;
+}
+
 /** 解析当前 hash 并把对应视图渲染到 #app */
-export function render() {
+export async function render() {
   current = matchRoute(location.hash);
+
+  if (beforeEnter) {
+    const nextRoute = await beforeEnter(current);
+    if (nextRoute && nextRoute !== current.name) {
+      navigate('/' + nextRoute);
+      return;
+    }
+  }
+
   const app = document.getElementById('app');
   if (!app) return;
 
