@@ -1,289 +1,301 @@
-/* ==========================================================================
-   vertical.css — 竖式专用样式
-   支持类型：整数乘法 / 整数除法 / 小数加减乘 / 十几乘十几速算
-   ========================================================================== */
+/**
+ * vertical.css —— 竖式计算排版样式
+ * 基于 CSS Grid，所有元素精确对齐到 1.1ch 宽的列。
+ */
 
-/* 横向可滚动容器 */
-.vertical-container {
-  overflow-x: auto;
-  overflow-y: hidden;
-  padding: var(--sp-3) var(--sp-2);
-  margin-inline: calc(-1 * var(--sp-2));
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-}
-.vertical-container::-webkit-scrollbar { height: 8px; }
-.vertical-container::-webkit-scrollbar-thumb {
-  background: var(--area, var(--c-big));
-  border-radius: var(--r-pill);
-}
-
-/* ===== 通用竖式画板 ===== */
-.v-board {
-  display: inline-block;
-  padding: var(--sp-4);
-  background: var(--bg-card);
-  border-radius: var(--r-md);
-  box-shadow: var(--shadow-sm);
-  font-family: var(--font-num);
-  font-size: var(--fs-xl);
+/* ===== 容器 ===== */
+.v-wrap {
+  display: inline-flex;
+  justify-content: center;
+  padding: 8px 4px;
+  font-family: var(--font-heading, 'Baloo 2', 'Noto Sans SC', sans-serif);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
+  color: var(--text, #252322);
   line-height: 1.4;
-  min-width: min(100%, 280px);
+  font-size: clamp(1.1rem, 2.2vw, 1.6rem);
+  user-select: none;
 }
 
-/* ===== 行 ===== */
-.v-row {
+.v-board {
+  /* gridTemplateColumns 由 JS 设置 */
+  gap: 0;
+  align-items: center;
+  position: relative;
+}
+
+/* ===== 通用单元格 ===== */
+.v-cell {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  min-height: 1.6em;
-  gap: 0;
-}
-
-/* ===== 单元格 ===== */
-.v-cell {
-  width: 0.85em;
-  min-width: 28px;
-  display: inline-flex;
-  align-items: center;
   justify-content: center;
-  border-radius: var(--r-xs);
-  transition: background var(--t-base) var(--ease-out),
-              transform var(--t-base) var(--ease-spring),
-              color var(--t-base);
-  padding: 2px 0;
+  height: 1.6em;
+  padding: 1px 0;
+  border-radius: var(--r-xs, 4px);
+  font-size: 1em;
+  line-height: 1;
+  box-sizing: border-box;
 }
 
-.v-cell.blank {
+/* 空白占位（保留列宽） */
+.v-blank {
   visibility: hidden;
 }
 
-.v-cell.active {
-  background: var(--area-soft, var(--c-big-soft));
-  color: var(--area-ink, var(--c-big-ink));
-  transform: scale(1.15);
-  font-weight: 700;
-  box-shadow: 0 0 0 2px var(--area, var(--c-big));
-  z-index: 1;
+/* pad 空占位（运算符位置为空） */
+.v-pad-empty {
+  visibility: hidden;
 }
 
-.v-cell.reveal {
-  animation: pop var(--t-slow) var(--ease-spring) both;
+/* 隐藏的占位（乘法/除法的左侧对齐用，不可见） */
+.v-pad-hidden {
+  visibility: hidden;
 }
 
-.v-cell.result {
-  color: var(--c-star);
-  font-weight: 700;
-}
-
-.v-cell.result.active {
-  background: var(--c-star-soft);
-  color: var(--c-star);
-  box-shadow: 0 0 0 2px var(--c-star);
-}
-
-/* ===== 运算符 ===== */
+/* ===== 运算符 / 除数 / 括号 ===== */
 .v-op {
-  width: 1.2em;
-  min-width: 36px;
-  text-align: center;
-  color: var(--text-soft);
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
+  color: var(--text-soft, #6b6560);
+  font-size: 0.9em;
+}
+
+.v-divisor-digit {
+  color: var(--text, #252322);
+}
+
+.v-bracket {
+  color: var(--text, #252322);
+  padding-left: 0.1ch;
+  padding-right: 0.2ch;
+  /* 让括号上移，和上面的横线（厂的横）相接，形成厂字形 */
+  position: relative;
+  top: -3px;
+  line-height: 1;
+}
+
+/* ===== 数字 ===== */
+.v-digit {
+  color: var(--text, #252322);
+  transition: background var(--t-base, 200ms) var(--ease-out, ease-out),
+              transform var(--t-base, 200ms) var(--ease-spring, cubic-bezier(.34,1.56,.64,1)),
+              color var(--t-base, 200ms);
+}
+
+.v-digit.result {
+  color: var(--c-star, #f5a623);
+}
+
+.v-digit.active {
+  background: var(--area-soft, var(--c-big-soft, #d8f3ff));
+  color: var(--area-ink, var(--c-big-ink, #0a7abf));
+  transform: scale(1.2);
+  box-shadow: 0 0 0 2px var(--area, var(--c-big, #4cc9ff));
+  z-index: 2;
+  font-weight: 800;
+}
+
+.v-digit.reveal {
+  animation: vPop 400ms var(--ease-spring, cubic-bezier(.34,1.56,.64,1)) both;
+}
+
+/* 商的数字 */
+.q-digit {
+  color: var(--c-big, #4cc9ff);
+}
+
+.q-digit.active {
+  background: var(--c-big-soft, #d8f3ff);
+  color: var(--c-big-ink, #0a7abf);
+  box-shadow: 0 0 0 2px var(--c-big, #4cc9ff);
+}
+
+/* 被除数数字 */
+.d-digit {
+  /* 继承默认样式 */
+}
+
+/* ===== 小数点 ===== */
+.v-dot {
+  display: flex;
+  align-items: flex-end;
   justify-content: center;
+  padding-bottom: 0.25em;
+  font-size: 0.8em;
+  font-weight: 800;
 }
 
 /* ===== 横线 ===== */
 .v-line {
-  border-top: 3px solid var(--text);
+  border-top: 2px solid var(--text-soft, #6b6560);
   height: 0;
-  margin: 3px 0;
-  flex-shrink: 0;
+  align-self: end;
+  margin: 0;
+  padding: 0;
+  /* 让横线行高度由 border 决定 */
+  min-height: 0;
 }
 
-.v-mul .v-line,
-.v-decimal .v-line {
-  margin-left: 1.2em;
+.v-line.thick {
+  border-top: 3px solid var(--text, #252322);
 }
 
-/* ===== 小数点 ===== */
-.v-decimal-point {
-  width: 0.4em;
-  min-width: 12px;
-  display: inline-flex;
+/* ===== 余数标签 "余N" ===== */
+.v-rem-label {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  color: var(--text);
-  font-weight: 700;
-  flex-shrink: 0;
+  justify-content: flex-start;
+  font-size: 0.8em;
+  color: var(--text-soft, #6b6560);
+  font-weight: 600;
+  padding-left: 0.5ch;
+  white-space: nowrap;
 }
 
-/* ===== 步骤说明 ===== */
-.v-step-text {
-  margin-top: var(--sp-3);
-  padding: var(--sp-3);
-  background: var(--area-soft, var(--bg-soft));
-  border-radius: var(--r-md);
-  font-size: var(--fs-md);
-  font-family: var(--font-body);
-  color: var(--area-ink, var(--text));
+/* ===== 动画 ===== */
+@keyframes vPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.5) translateY(-8px);
+  }
+  60% {
+    transform: scale(1.25) translateY(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* ===== 除法特定微调 ===== */
+.v-div .v-bracket {
+  /* 括号在厂字形中的位置 */
+  transform: translateY(-0.05em);
+}
+
+/* 主横线略粗 */
+.v-div .v-line.thick {
+  border-top-width: 3px;
+}
+
+/* 中间减法线较细 */
+.v-div .v-line:not(.thick) {
+  border-top-width: 1.5px;
+  border-top-color: var(--text-soft, #6b6560);
+}
+
+/* ===== 响应式 ===== */
+@media (max-width: 480px) {
+  .v-wrap {
+    font-size: 1.1rem;
+  }
+}
+
+/* ===== 竖式内联输入框（练习模式） ===== */
+.v-input {
+  width: 1.1ch;
+  min-width: 1.1ch;
+  height: 1.6em;
+  padding: 1px 0;
+  border: 2px dashed var(--area, var(--c-big));
+  border-radius: var(--r-xs, 4px);
+  background: var(--area-soft, var(--c-big-soft));
+  color: var(--area-ink, var(--c-big-ink));
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 1em;
+  line-height: 1;
   text-align: center;
-  line-height: 1.5;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color var(--t-fast), background var(--t-fast), transform var(--t-fast);
+  -webkit-appearance: none;
+  appearance: none;
+  -moz-appearance: textfield;
+  caret-color: var(--area, var(--c-big));
 }
-
-/* ===== 除法专用 ===== */
-.v-div .div-q-row {
-  margin-bottom: 2px;
+.v-input::-webkit-outer-spin-button,
+.v-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
-
-.v-div .div-d-row {
-  padding-bottom: 2px;
-}
-
-.div-left-pad {
-  display: inline-block;
-  flex-shrink: 0;
-}
-
-.div-divisor {
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  padding-right: 0.1em;
-  flex-shrink: 0;
-}
-
-.div-bracket {
-  font-size: 1.3em;
-  font-weight: 400;
-  margin-right: 0.15em;
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-}
-
-.v-cell.product {
-  color: var(--text);
-}
-
-.v-cell.diff {
-  color: var(--text);
-}
-
-.div-work-line {
-  border-top: 2px solid var(--text-soft);
-  height: 0;
-  margin: 1px 0;
-}
-
-.div-main-line {
-  border-top: 3px solid var(--text);
-  height: 0;
-  margin: 2px 0;
-}
-
-.div-remainder-text {
-  font-size: 0.9em;
-  color: var(--text-soft);
-  font-style: italic;
-}
-
-/* ===== 十几乘十几速算法 ===== */
-.v-teens {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
-  align-items: center;
-  padding: var(--sp-5);
-  min-width: min(100%, 340px);
-}
-
-.teens-problem {
-  font-size: 1.4em;
-  font-weight: 700;
-  text-align: center;
-  color: var(--text);
-}
-
-.teens-num {
-  color: var(--area-ink, var(--text));
-}
-
-.teens-op {
-  color: var(--text-soft);
-}
-
-.teens-result-row {
-  display: flex;
-  gap: var(--sp-3);
-  justify-content: center;
-}
-
-.teens-result-col {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--sp-1);
-}
-
-.teens-label {
-  font-size: 0.5em;
-  color: var(--text-soft);
-  font-family: var(--font-body);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-
-.teens-digit {
-  width: 2.5em;
-  height: 2.5em;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--r-md);
-  font-size: 1.5em;
-  font-weight: 700;
-  background: var(--bg-soft);
-  border: 3px solid transparent;
-  transition: all var(--t-base) var(--ease-spring);
-  color: var(--text);
-}
-
-.teens-digit.active {
-  background: var(--area-soft, var(--c-star-soft));
-  color: var(--area-ink, var(--c-star));
-  border-color: var(--area, var(--c-star));
+.v-input.active {
+  border-style: solid;
+  border-color: var(--area, var(--c-big));
+  background: #fff;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--area, var(--c-big)) 25%, transparent);
   transform: scale(1.15);
-  box-shadow: 0 0 0 3px var(--area-soft, var(--c-star-soft));
+  z-index: 2;
+  animation: vPulse 1.2s var(--ease-out) infinite;
+}
+.v-input.wrong {
+  border-color: var(--c-wrong);
+  background: var(--c-wrong-soft);
+  border-style: solid;
+  animation: shake 300ms var(--ease-out);
+  color: var(--c-wrong);
+}
+.v-input-filled.correct {
+  color: var(--c-correct);
+  font-weight: 800;
+  animation: vPop 400ms var(--ease-spring) both;
 }
 
-.teens-digit.hidden {
-  color: var(--text-muted, #ccc);
-  background: var(--bg-soft);
+/* 商的输入框使用商的蓝色 */
+.v-input.q-input {
+  border-color: var(--c-big);
+  background: var(--c-big-soft);
+  color: var(--c-big-ink);
 }
 
-.teens-explain {
-  font-size: 0.45em;
-  font-family: var(--font-body);
-  color: var(--text-soft);
-  text-align: center;
-  min-height: 1.5em;
-  max-width: 5em;
-  line-height: 1.3;
+@keyframes vPulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--area, var(--c-big)) 30%, transparent); }
+  50%      { box-shadow: 0 0 0 6px color-mix(in srgb, var(--area, var(--c-big)) 0%, transparent); }
 }
 
-.teens-final {
-  font-size: 1.2em;
+/* ===== 例题徽标 ===== */
+.v-demo-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 12px;
+  background: linear-gradient(135deg, var(--c-star), #FFE56A);
+  color: #8B6914;
+  font-family: var(--font-title);
+  font-size: var(--fs-sm);
   font-weight: 700;
-  text-align: center;
-  padding: var(--sp-3);
-  background: var(--area-soft, var(--bg-soft));
-  border-radius: var(--r-md);
+  border-radius: var(--r-pill);
+  box-shadow: 0 2px 0 rgba(0,0,0,.1);
+  white-space: nowrap;
 }
 
-.teens-final-num {
-  color: var(--c-star);
-  font-size: 1.3em;
+/* ===== 步骤讲解气泡 ===== */
+.v-explain-bubble {
+  background: var(--area-soft, var(--c-big-soft));
+  color: var(--area-ink, var(--c-big-ink));
+  border-radius: var(--r-sm);
+  padding: var(--sp-3) var(--sp-4);
+  font-size: var(--fs-md);
+  line-height: var(--lh-normal);
+  position: relative;
+  margin-top: var(--sp-3);
+  text-align: center;
+  font-weight: 600;
+  max-width: 420px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.v-explain-bubble::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 8px solid transparent;
+  border-bottom-color: var(--area-soft, var(--c-big-soft));
+}
+.v-explain-bubble.success {
+  background: var(--c-correct-soft);
+  color: #1B7A36;
+}
+.v-explain-bubble.success::before {
+  border-bottom-color: var(--c-correct-soft);
 }

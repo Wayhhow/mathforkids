@@ -2,6 +2,10 @@
  * views/level.js
  * 答题主流程视图：出题 → 竖式引导 → 判答 → 反馈 → 进度 → 通关庆祝。
  * 由 router 注册，params: { area, level }
+ *
+ * 竖式题两种模式：
+ *   - 例题（第1题）：逐步演示 + 讲解气泡，点"下一步"推进，最后点"开始练习"
+ *   - 练习题（第2-10题）：竖式内联输入框，逐位填写即时校验，填完自动判对
  */
 
 import { h, clearChildren } from '../utils/dom.js';
@@ -13,12 +17,11 @@ import { evaluate, BADGES } from '../badge.js';
 import * as store from '../store.js';
 import * as audio from '../audio.js';
 import { confetti } from '../confetti.js';
-import { createStepController } from '../vertical/render.js';
+import { createStepController, createPracticeController } from '../vertical/render.js';
 
 const QUESTIONS_PER_LEVEL = 10;
 let state = store.load();
 
-/** 刷新 state（由 store.subscribe 触发） */
 store.subscribe((s) => { state = s; });
 
 /**
@@ -46,7 +49,7 @@ export function renderLevelView(params) {
     currentIdx: 0,
     correctCount: 0,
     score: 0,
-    answered: false, // 当前题是否已作答
+    answered: false,
   };
 
   // 预生成 10 题
@@ -99,10 +102,18 @@ function renderQuestion(root, session) {
   // 更新进度圆点
   updateProgressDots(root, session);
 
-  // 题号
-  const qNum = h('div', { className: 'question-number' }, [
+  // 题号行
+  const qNumRow = h('div', { className: 'question-number-row', style: { display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'center', marginBottom: '4px' } });
+  qNumRow.appendChild(h('div', { className: 'question-number' }, [
     `第 ${currentIdx + 1} / ${QUESTIONS_PER_LEVEL} 题`,
-  ]);
+  ]));
+
+  const isDemo = (currentIdx === 0 && question.inputType === 'guided' && question.vertical);
+  if (isDemo) {
+    qNumRow.appendChild(h('span', { className: 'v-demo-badge' }, ['📖 例题']));
+  }
+
+  questionArea.appendChild(qNumRow);
 
   // 题干
   const prompt = h('div', { className: 'question-prompt' }, [
@@ -110,43 +121,141 @@ function renderQuestion(root, session) {
     h('div', { className: 'prompt-display' }, [question.prompt.display]),
   ]);
 
-  questionArea.appendChild(qNum);
   questionArea.appendChild(prompt);
 
   // 竖式区域（guided 类型）
-  let stepController = null;
   if (question.inputType === 'guided' && question.vertical) {
     const verticalContainer = h('div', { className: 'vertical-container card-soft' });
     questionArea.appendChild(verticalContainer);
-    stepController = createStepController(question.vertical, verticalContainer);
-    // 初始显示第一步
-    stepController.next();
 
-    // 步骤导航
-    const stepNav = h('div', { className: 'step-nav' }, [
-      h('button', {
-        className: 'btn btn-ghost btn-sm',
-        onclick: () => stepController.prev(),
-      }, ['上一步']),
-      h('button', {
-        className: 'btn btn-area btn-sm',
-        onclick: () => {
-          const hasMore = stepController.next();
-          if (!hasMore) {
-            // 步骤完成，显示输入框
-            showAnswerInput(questionArea, question, session, root);
-          }
-        },
-      }, ['下一步 →']),
-    ]);
-    questionArea.appendChild(stepNav);
+    // 讲解气泡
+    const explainBubble = h('div', {
+      className: 'v-explain-bubble',
+      id: 'explain-bubble',
+      role: 'status', 'aria-live': 'polite',
+    });
+    questionArea.appendChild(explainBubble);
+
+    if (isDemo) {
+      // ===== 例题模式：逐步演示 =====
+      renderDemoMode(verticalContainer, explainBubble, question, session, root, questionArea);
+    } else {
+      // ===== 练习模式：逐位填空 =====
+      renderPracticeMode(verticalContainer, explainBubble, question, session, root);
+    }
   } else {
     // 非引导式：直接显示输入
     showAnswerInput(questionArea, question, session, root);
   }
 }
 
-/** 显示答案输入区域 */
+/** 例题模式：步骤演示 */
+function renderDemoMode(container, bubble, question, session, root, questionArea) {
+  const ctrl = createStepController(question.vertical, container, {
+    onStepChange: (step, explain) => {
+      bubble.textContent = explain || '';
+    },
+  });
+
+  // 显示第一步
+  ctrl.next();
+  bubble.textContent = ctrl.getCurrentExplain();
+
+  // 步骤导航按钮
+  const stepNav = h('div', { className: 'step-nav' });
+
+  const prevBtn = h('button', {
+    className: 'btn btn-ghost btn-sm',
+    onclick: () => {
+      ctrl.prev();
+      bubble.textContent = ctrl.getCurrentExplain();
+      updateBtns();
+    },
+  }, ['上一步']);
+
+  const nextBtn = h('button', {
+    className: 'btn btn-area btn-sm',
+  }, ['下一步 →']);
+
+  function updateBtns() {
+    const s = ctrl.getCurrentStep();
+    prevBtn.disabled = (s <= 0);
+    if (ctrl.isDone()) {
+      nextBtn.textContent = '开始练习 →';
+      nextBtn.onclick = () => {
+        // 例题完成，算对并进入下一题
+        session.answered = true;
+        session.correctCount++;
+        state = scoreAnswer(state, { correct: true });
+        session.score = state.points;
+        session.questions[session.currentIdx]._correct = true;
+        store.save(state);
+        audio.play('correct');
+        goNext(session, root);
+      };
+    } else {
+      nextBtn.textContent = '下一步 →';
+      nextBtn.onclick = () => {
+        const hasMore = ctrl.next();
+        bubble.textContent = ctrl.getCurrentExplain();
+        if (!hasMore) {
+          bubble.textContent = '你学会了吗？点击"开始练习"来自己试一试吧！';
+          bubble.classList.add('success');
+        }
+        updateBtns();
+      };
+    }
+  }
+
+  updateBtns();
+
+  stepNav.appendChild(prevBtn);
+  stepNav.appendChild(nextBtn);
+  questionArea.appendChild(stepNav);
+}
+
+/** 练习模式：逐位填空 */
+function renderPracticeMode(container, bubble, question, session, root) {
+  bubble.textContent = '按照计算顺序，在空格中填入正确的数字吧！';
+
+  const ctrl = createPracticeController(question.vertical, container, {
+    onInput: (blankId, value, isCorrect) => {
+      if (isCorrect) audio.play('click');
+    },
+    onWrong: () => {
+      audio.play('wrong');
+    },
+    onComplete: () => {
+      // 所有空位填完，自动判对
+      session.answered = true;
+      audio.play('correct');
+      state = scoreAnswer(state, { correct: true });
+      session.score = state.points;
+      session.correctCount++;
+      session.questions[session.currentIdx]._correct = true;
+
+      // 检查新勋章
+      const newBadges = evaluate(state);
+      if (newBadges.length > 0) {
+        state = { ...state, badges: [...state.badges, ...newBadges] };
+        newBadges.forEach((bid) => {
+          const badge = BADGES.find((b) => b.id === bid);
+          if (badge) {
+            audio.play('badge');
+            showToast(`🏅 获得新勋章：${badge.name}！`, 'success');
+          }
+        });
+      }
+
+      store.save(state);
+
+      // 显示反馈（不重复 bubble 文本，showFeedback 会显示"答对了"提示）
+      showFeedback(root, question, { correct: true, correctAnswer: question.answer }, session);
+    },
+  });
+}
+
+/** 显示答案输入区域（非 guided 题型使用） */
 function showAnswerInput(container, question, session, root) {
   const inputArea = h('div', { className: 'input-area' });
 
@@ -184,19 +293,17 @@ function showAnswerInput(container, question, session, root) {
     ]);
     inputArea.appendChild(inputRow);
 
-    // 回车提交
     const input = inputRow.querySelector('.fill-input');
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         handleAnswer(question, input.value, null, session, root);
       }
     });
-    // 自动聚焦
     setTimeout(() => input.focus(), 100);
   } else if (question.inputType === 'guided') {
-    // 引导式竖式：输入最终结果
+    // guided 模式不应该到这里（由 demo/practice 处理）
+    //  fallback：使用原有输入框
     if (question.checker === 'division') {
-      // 除法：输入商和余数
       const divRow = h('div', { className: 'fill-row div-input-row' }, [
         h('span', {}, ['商：']),
         h('input', { type: 'number', className: 'fill-input fill-sm', placeholder: '商', autocomplete: 'off', 'aria-label': '商' }),
@@ -215,22 +322,7 @@ function showAnswerInput(container, question, session, root) {
         }, ['确认']),
       ]);
       inputArea.appendChild(divRow);
-      const inputs = divRow.querySelectorAll('.fill-input');
-      inputs[0].addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') inputs[1].focus();
-      });
-      inputs[1].addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          const ans = {
-            quotient: Number(inputs[0].value),
-            remainder: Number(inputs[1].value || 0),
-          };
-          handleAnswer(question, ans, null, session, root);
-        }
-      });
-      setTimeout(() => inputs[0].focus(), 100);
     } else {
-      // 乘法：输入积
       const inputRow = h('div', { className: 'fill-row' }, [
         h('input', {
           type: 'number',
@@ -247,13 +339,6 @@ function showAnswerInput(container, question, session, root) {
         }, ['确认']),
       ]);
       inputArea.appendChild(inputRow);
-      const input = inputRow.querySelector('.fill-input');
-      input.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          handleAnswer(question, input.value, null, session, root);
-        }
-      });
-      setTimeout(() => input.focus(), 100);
     }
   }
 
@@ -274,7 +359,7 @@ function handleAnswer(question, userAnswer, optionEl, session, root) {
   state = scoreAnswer(state, { correct: result.correct });
   session.score = state.points;
 
-  // 标记当前题正确与否（供进度圆点着色）
+  // 标记当前题正确与否
   session.questions[session.currentIdx]._correct = result.correct;
 
   if (result.correct) {
@@ -358,7 +443,6 @@ function goNext(session, root) {
   session.answered = false;
 
   if (session.currentIdx >= QUESTIONS_PER_LEVEL) {
-    // 关末结算
     finishLevel(session, root);
   } else {
     renderQuestion(root, session);
@@ -370,19 +454,16 @@ function finishLevel(session, root) {
   const stars = starsOf(session.correctCount, QUESTIONS_PER_LEVEL);
   const passed = stars > 0;
 
-  // 更新进度
   state = levelComplete(state, session.areaId, session.levelId, stars, session.score);
   store.save(state);
   store.flush();
 
-  // 播放通关音效
   if (passed) {
     audio.play('levelup');
   }
 
   clearChildren(root);
 
-  // 通关庆祝面板
   const panel = h('div', { className: 'card level-complete' }, [
     h('div', { className: 'complete-emoji' }, [passed ? '🎉' : '💪']),
     h('h1', { className: 'title' }, [passed ? '恭喜通关！' : '继续努力！']),
@@ -406,7 +487,6 @@ function finishLevel(session, root) {
     ]),
   ]);
 
-  // 按钮
   const actions = h('div', { className: 'level-actions' }, [
     h('button', {
       className: 'btn btn-area btn-lg',
@@ -421,7 +501,6 @@ function finishLevel(session, root) {
   panel.appendChild(actions);
   root.appendChild(panel);
 
-  // 通关撒彩纸
   if (passed && stars > 0) {
     const area = getArea(session.areaId);
     const canvas = h('canvas', {
@@ -458,7 +537,6 @@ function updateProgressDots(root, session) {
   dots.forEach((dot, i) => {
     dot.className = 'dot';
     if (i < session.currentIdx) {
-      // 已答题：根据是否答对着色
       dot.classList.add(session.questions[i]._correct ? 'done' : 'wrong');
     } else if (i === session.currentIdx) {
       dot.classList.add('current');
@@ -476,5 +554,3 @@ function showToast(msg, type = 'info') {
     setTimeout(() => toast.remove(), 400);
   }, 3000);
 }
-
-
