@@ -1,32 +1,10 @@
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 
 let supabase = null;
-let initPromise = null;
 
-/**
- * 异步初始化 Supabase 客户端。
- * 使用动态 import，CDN 加载失败时自动降级为 null（纯本地模式）。
- */
-async function initSupabase() {
-  if (initPromise) return initPromise;
-  initPromise = (async () => {
-    if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return null;
-    try {
-      const mod = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm');
-      supabase = mod.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-      return supabase;
-    } catch (e) {
-      console.warn('Supabase CDN load failed, running in local-only mode:', e.message);
-      supabase = null;
-      return null;
-    }
-  })();
-  return initPromise;
-}
-
-export async function ensureSupabase() {
-  await initSupabase();
-  return supabase;
+if (SUPABASE_URL && SUPABASE_ANON_KEY) {
+  supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 }
 
 export function isSupabaseConfigured() {
@@ -34,7 +12,6 @@ export function isSupabaseConfigured() {
 }
 
 export async function login(email, password) {
-  await ensureSupabase();
   if (!supabase) throw new Error("Supabase is not configured.");
   const { data, error } = await supabase.auth.signInWithPassword({
     email,
@@ -45,13 +22,11 @@ export async function login(email, password) {
 }
 
 export async function logout() {
-  await ensureSupabase();
   if (!supabase) return;
   await supabase.auth.signOut();
 }
 
 export async function getSession() {
-  await ensureSupabase();
   if (!supabase) return null;
   const { data, error } = await supabase.auth.getSession();
   if (error || !data.session) return null;
@@ -59,7 +34,6 @@ export async function getSession() {
 }
 
 export async function getUser() {
-  await ensureSupabase();
   if (!supabase) return null;
   const { data: { user } } = await supabase.auth.getUser();
   return user;
@@ -69,7 +43,6 @@ export async function getUser() {
  * 获取当前用户的应用状态（如分数、错题本等）
  */
 export async function fetchUserState(userId) {
-  await ensureSupabase();
   if (!supabase) return null;
   const { data, error } = await supabase
     .from('user_state')
@@ -92,7 +65,6 @@ export async function fetchUserState(userId) {
  * 保存当前用户的应用状态
  */
 export async function saveUserState(userId, state) {
-  await ensureSupabase();
   if (!supabase) return;
   const { error } = await supabase
     .from('user_state')
@@ -106,7 +78,6 @@ export async function saveUserState(userId, state) {
  * 插入做题记录
  */
 export async function saveQuizRecord(record) {
-  await ensureSupabase();
   if (!supabase) return;
   const user = await getUser();
   if (!user) return;
