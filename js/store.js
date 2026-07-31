@@ -6,6 +6,8 @@
  * 单键：math_practice_v1
  */
 
+import { fetchUserState, saveUserState, getUser } from './supabase.js';
+
 const STORAGE_KEY = 'math_practice_v1';
 const SCHEMA_VERSION = 1;
 const SAVE_DEBOUNCE_MS = 300;
@@ -122,6 +124,14 @@ function writeNow(state) {
   for (const c of candidates) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(c));
+
+      // 异步同步到 Supabase
+      getUser().then(user => {
+        if (user) {
+          saveUserState(user.id, c);
+        }
+      });
+
       return true;
     } catch (e) {
       // 配额超限，尝试下一个更小的候选
@@ -136,6 +146,7 @@ function writeNow(state) {
  * @param {object} state 新 state（应通过纯函数 immutable 更新后传入）
  */
 export function save(state) {
+  currentState = state;
   pendingState = state;
   notify(state);
   if (saveTimer !== null) clearTimeout(saveTimer);
@@ -154,8 +165,25 @@ export function flush() {
   if (pendingState) writeNow(pendingState);
 }
 
+let currentState = null;
+
+export async function initStoreWithSupabase() {
+  const user = await getUser();
+  if (user) {
+    const remoteState = await fetchUserState(user.id);
+    if (remoteState) {
+      currentState = migrate(remoteState);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(currentState));
+    } else {
+      currentState = loadFromLocal();
+    }
+  } else {
+    currentState = loadFromLocal();
+  }
+}
+
 /** 从 localStorage 读取并迁移；失败返回默认 state */
-export function load() {
+function loadFromLocal() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultState();
@@ -164,6 +192,11 @@ export function load() {
     console.warn('[store] 读取失败，使用默认 state', e);
     return defaultState();
   }
+}
+
+export function load() {
+  if (currentState) return currentState;
+  return loadFromLocal();
 }
 
 // ===== 错题操作（纯函数：接收 state 返回 newState） =====

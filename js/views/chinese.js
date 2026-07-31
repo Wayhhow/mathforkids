@@ -18,6 +18,7 @@ import * as audio from '../audio.js';
 import { confetti } from '../confetti.js';
 import { evaluate, BADGES } from '../badge.js';
 import { CHINESE_UNITS, getCharsByUnit, TOTAL_CHARS } from '../data/chineseChars.js';
+import { saveQuizRecord } from '../supabase.js';
 
 const QUESTIONS_PER_SESSION = 10;
 
@@ -463,6 +464,15 @@ function finishSession(session, root) {
 
   // 刷新状态
   store.flush();
+
+  saveQuizRecord({
+    subject: 'chinese',
+    levelId: 'practice',
+    score: 0,
+    correctCount: session.correctCount,
+    totalCount: QUESTIONS_PER_SESSION,
+    details: { passed, stars }
+  });
 
   // 通关音效
   if (passed) {

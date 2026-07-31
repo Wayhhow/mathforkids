@@ -15,6 +15,7 @@ import { check } from '../checker.js';
 import { scoreAnswer, starsOf, levelComplete } from '../scoring.js';
 import { evaluate, BADGES } from '../badge.js';
 import * as store from '../store.js';
+import { saveQuizRecord } from '../supabase.js';
 import * as audio from '../audio.js';
 import { confetti } from '../confetti.js';
 import { createStepController, createPracticeController } from '../vertical/render.js';
@@ -457,6 +458,15 @@ function finishLevel(session, root) {
   state = levelComplete(state, session.areaId, session.levelId, stars, session.score);
   store.save(state);
   store.flush();
+
+  saveQuizRecord({
+    subject: 'math',
+    levelId: `${session.areaId}-${session.levelId}`,
+    score: session.score,
+    correctCount: session.correctCount,
+    totalCount: QUESTIONS_PER_LEVEL,
+    details: { passed, stars }
+  });
 
   if (passed) {
     audio.play('levelup');
