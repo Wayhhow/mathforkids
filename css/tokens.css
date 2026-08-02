@@ -60,6 +60,9 @@
   --font-title: "ZCOOL KuaiLe", "Noto Sans SC", system-ui, sans-serif;
   --font-num:   "Baloo 2", "Noto Sans SC", ui-monospace, monospace;
   --font-body:  "Noto Sans SC", system-ui, -apple-system, sans-serif;
+  /* 拼音专用：拉丁带调字符（ā á ǎ à 等）需字体具备完整变音符号支持，
+     故拉丁系统字体在前，Noto Sans SC 仅作 CJK 兜底 */
+  --font-pinyin: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
 
   /* 字号阶梯（移动优先，略放大便于阅读） */
   --fs-xs: 13px;

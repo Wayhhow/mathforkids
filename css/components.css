@@ -711,7 +711,7 @@
   line-height: 1;
 }
 .pinyin-chart-pinyin {
-  font-family: var(--font-body);
+  font-family: var(--font-pinyin);
   font-size: var(--fs-xs);
   color: var(--text-soft);
 }
@@ -777,7 +777,7 @@
   margin-top: var(--sp-4);
 }
 .chinese-option-card .opt-pinyin {
-  font-family: var(--font-body);
+  font-family: var(--font-pinyin);
   font-size: var(--fs-xl);
   font-weight: 600;
   color: var(--text);
@@ -816,7 +816,7 @@
   gap: var(--sp-1);
 }
 .chinese-explain .explain-pinyin {
-  font-family: var(--font-body);
+  font-family: var(--font-pinyin);
   font-size: var(--fs-lg);
   font-weight: 700;
   color: var(--c-correct);
