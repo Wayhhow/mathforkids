@@ -361,8 +361,8 @@ function buildDecimalRows(aIntPadded, bIntPadded, resInt, aDecPadded, bDecPadded
   }
 
   const rows = [
-    { type: 'num', ...makeCells(aIntPadded, aDecPadded, op === '+' ? '+' : '−', false), step: 0, highlight: true },
-    { type: 'num', ...makeCells(bIntPadded, bDecPadded, '', false), step: 0 },
+    { type: 'num', ...makeCells(aIntPadded, aDecPadded, '', false), step: 0, highlight: true },
+    { type: 'num', ...makeCells(bIntPadded, bDecPadded, op === '+' ? '+' : '−', false), step: 0 },
     { type: 'line', colStart: 1, colEnd: totalCols },
     { type: 'num', ...makeCells(resInt, resDec, '', true), step: 1, isResult: true, highlight: true },
   ];
@@ -376,10 +376,12 @@ export function buildDecimalAddSteps(a, b) {
   const bInt = bParts[0] || '0', bDec = bParts[1] || '';
   const maxDec = Math.max(aDec.length, bDec.length);
   const aDecPadded = aDec.padEnd(maxDec, '0'), bDecPadded = bDec.padEnd(maxDec, '0');
-  const maxInt = Math.max(aInt.length, bInt.length);
-  const aIntPadded = aInt.padStart(maxInt, ' '), bIntPadded = bInt.padStart(maxInt, ' ');
   const result = (Number(a) + Number(b)).toFixed(maxDec);
-  const [ri, rd] = [result.split('.')[0].padStart(maxInt, ' '), (result.split('.')[1] || '').padEnd(maxDec, '0')];
+  const resultIntPart = result.split('.')[0];
+  const maxInt = Math.max(aInt.length, bInt.length, resultIntPart.length);
+  const aIntPadded = aInt.padStart(maxInt, ' '), bIntPadded = bInt.padStart(maxInt, ' ');
+  const ri = resultIntPart.padStart(maxInt, ' ');
+  const rd = (result.split('.')[1] || '').padEnd(maxDec, '0');
 
   const { rows, totalCols, dotCol } = buildDecimalRows(aIntPadded, bIntPadded, ri, aDecPadded, bDecPadded, rd, '+', true);
   const steps = [
@@ -429,21 +431,20 @@ export function buildDecimalMulSteps(a, b) {
   else result = '0.' + productStr.padStart(totalDec, '0');
 
   const mulData = buildMulSteps(aInt, bInt);
-  const intResultStr = String(productInt);
   const numCols = mulData.numCols;
   const totalCols = 1 + numCols;
 
   // 结果行带小数点
   const resCells = new Array(numCols).fill(' ');
   const displayStr = result.replace('.', '');
-  const dotPosFromRight = totalDec;
   const padLen = numCols - displayStr.length;
   for (let i = 0; i < displayStr.length; i++) resCells[padLen + i] = displayStr[i];
-  // 记录小数点位置（grid column 是 1-based，padCells 占 1 列，所以加 1+1=2? 实际列号 = padCols(1) + cellIndex + 1）
+  // 小数点位置：指向最后一个整数位的 grid 列号（1-based）
+  // padCells 占第1列，cells 从第2列开始；小数点在最后一个整数位底部显示
   let dotCol;
-  if (totalDec > 0 && padLen + displayStr.length - totalDec >= 0) {
-    // dotCol 是在 grid 中的列号（1-based），padCells 占第1列，cells 从第2列开始
-    dotCol = 1 + (padLen + displayStr.length - totalDec) + 1;
+  const intDigitCount = displayStr.length - totalDec;
+  if (totalDec > 0 && intDigitCount >= 1) {
+    dotCol = 1 + (padLen + intDigitCount - 1) + 1;
   }
 
   const rows = mulData.rows.slice(0, 6); // 取到第二条横线
