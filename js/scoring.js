@@ -2,11 +2,10 @@
  * scoring.js
  * 计分 / 连击 / 星级 / 关末进度更新。
  * 纯函数：接收 state 返回 newState，无副作用，无 DOM/IO 依赖，便于单测。
+ *
+ * 计分规则：一题一星（每答一题 points +1，不论对错）。
+ * 连击仍记录（用于 streak10 勋章判定），但不再产生分数加成。
  */
-
-const BASE_POINT = 10;
-const STREAK_BONUS_PER = 2;
-const STREAK_BONUS_CAP = 20;
 
 /** Date → YYYY-MM-DD（本地时区） */
 function toDateStr(d) {
@@ -32,7 +31,8 @@ function updateDayStreak(day, today) {
 
 /**
  * 答题计分（每题调用）。
- * - 答对：基础 +10 分；连击加成（连对第 n 题加 (n-1)*2，封顶 +20，即连对 11 题及以上均 +20）
+ * - 一题一星：每答一题 points +1（不论对错），使 points 始终等于 totalAnswered
+ * - 答对：连击 +1
  * - 答错：连击归 0，不扣分
  * - 同步更新 current 连击、日连击、累计答题数
  *
@@ -46,14 +46,10 @@ export function scoreAnswer(state, { correct }, now = new Date()) {
   const { points, streak, totalAnswered, totalCorrect } = state;
 
   const newCorrect = correct ? streak.correct + 1 : 0;
-  const streakBonus = correct
-    ? Math.min((newCorrect - 1) * STREAK_BONUS_PER, STREAK_BONUS_CAP)
-    : 0;
-  const gained = correct ? BASE_POINT + streakBonus : 0;
 
   return {
     ...state,
-    points: points + gained,
+    points: points + 1,
     streak: {
       correct: newCorrect,
       day: updateDayStreak(streak.day, today),
