@@ -7,11 +7,25 @@
  */
 
 import { fetchUserState, saveUserState, getUser } from './supabase.js';
+import { evaluate } from './badge.js';
 
 const STORAGE_KEY = 'math_practice_v1';
 const SCHEMA_VERSION = 1;
 const SAVE_DEBOUNCE_MS = 300;
 const MISTAKES_QUOTA = 100;
+
+// ===== Supabase 写入串行化 =====
+// 多次 writeNow 触发的 saveUserState 若并行，后发先至会覆盖远端数据。
+// 用 Promise 链保证按发起顺序串行执行。
+let saveChain = Promise.resolve();
+
+function enqueueRemoteSave(state) {
+  saveChain = saveChain
+    .then(() => getUser())
+    .then((user) => (user ? saveUserState(user.id, state) : null))
+    .catch((e) => console.warn('[store] remote save failed', e));
+  return saveChain;
+}
 
 /** 创建全新默认 state */
 export function defaultState() {
@@ -77,9 +91,10 @@ export function migrate(old) {
   s.mistakes = Array.isArray(old.mistakes) ? old.mistakes.map(normalizeMistake) : [];
   s.badges = Array.isArray(old.badges) ? old.badges : [];
   s.settings = { ...def.settings, ...(old.settings ?? {}) };
-  s.points = old.points ?? 0;
   s.totalAnswered = old.totalAnswered ?? 0;
   s.totalCorrect = old.totalCorrect ?? 0;
+  // 一题一星：points 始终等于已答题数，丢弃旧的加分制积分
+  s.points = s.totalAnswered;
   return s;
 }
 
@@ -125,12 +140,8 @@ function writeNow(state) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(c));
 
-      // 异步同步到 Supabase
-      getUser().then(user => {
-        if (user) {
-          saveUserState(user.id, c);
-        }
-      });
+      // 串行同步到 Supabase（避免并发 upsert 互相覆盖）
+      enqueueRemoteSave(c);
 
       return true;
     } catch (e) {
@@ -281,19 +292,30 @@ export async function initStoreWithSupabase() {
   if (user) {
     const remoteState = await fetchUserState(user.id);
     const localState = loadFromLocal();
-    if (remoteState && localState && localState.version) {
+    if (remoteState && localState) {
       // 两端都有有效数据：字段级合并，不丢数据
       currentState = mergeStates(localState, remoteState);
     } else if (remoteState) {
       currentState = migrate(remoteState);
     } else {
-      currentState = localState;
+      currentState = localState ?? defaultState();
     }
+
+    // 勋章自愈：基于持久化进度补回历史因竞态丢失的勋章
+    // 注意：streak10 等依赖瞬时值的勋章无法自愈，但若曾获得应在 badges 数组中
+    const healed = evaluate(currentState);
+    if (healed.length > 0) {
+      currentState = {
+        ...currentState,
+        badges: [...currentState.badges, ...healed],
+      };
+      console.warn('[store] 自愈补充勋章:', healed);
+    }
+
     localStorage.setItem(STORAGE_KEY, JSON.stringify(currentState));
-    // 合并后回写 remote，保持两端一致
-    if (remoteState && localState && localState.version) {
-      const mergedUser = await getUser();
-      if (mergedUser) saveUserState(mergedUser.id, currentState);
+    // 合并后回写 remote，保持两端一致（串行化，避免与后续 save 竞态）
+    if (remoteState && localState) {
+      enqueueRemoteSave(currentState);
     }
   } else {
     currentState = loadFromLocal();

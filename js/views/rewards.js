@@ -45,11 +45,17 @@ export function renderRewardsView() {
       h('div', { className: `badge ${isEarned ? 'unlocked' : 'locked'} ${isEarned ? 'anim-pop' : ''}` }, [
         isEarned ? emoji : '❓',
       ]),
-      h('div', { className: 'badge-name', style: { fontWeight: isEarned ? '700' : '400' } }, [
-        isEarned ? badge.name : '???',
+      h('div', {
+        className: 'badge-name',
+        style: { fontWeight: isEarned ? '700' : '500', color: isEarned ? undefined : 'var(--text-soft)' },
+      }, [
+        badge.name,
       ]),
-      h('div', { style: { fontSize: 'var(--fs-xs)', color: 'var(--text-soft)', textAlign: 'center', maxWidth: '100px' } }, [
-        isEarned ? badge.desc : '继续闯关解锁',
+      h('div', {
+        className: 'badge-cond',
+        style: { fontSize: 'var(--fs-xs)', color: 'var(--text-soft)', textAlign: 'center', maxWidth: '120px', minHeight: '32px' },
+      }, [
+        badge.desc,
       ]),
     ]);
     grid.appendChild(item);
