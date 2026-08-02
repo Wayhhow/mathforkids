@@ -190,6 +190,20 @@ function renderDemoMode(container, bubble, question, session, root, questionArea
         state = scoreAnswer(state, { correct: true });
         session.score = state.points;
         session.questions[session.currentIdx]._correct = true;
+
+        // 例题也评估勋章（badge.js 契约：每答一题后评估，streak10 可能在例题达成）
+        const newBadges = evaluate(state);
+        if (newBadges.length > 0) {
+          state = { ...state, badges: [...state.badges, ...newBadges] };
+          newBadges.forEach((bid) => {
+            const badge = BADGES.find((b) => b.id === bid);
+            if (badge) {
+              audio.play('badge');
+              showToast(`🏅 获得新勋章：${badge.name}！`, 'success');
+            }
+          });
+        }
+
         store.save(state);
         audio.play('correct');
         goNext(session, root);
@@ -456,6 +470,21 @@ function finishLevel(session, root) {
   const passed = stars > 0;
 
   state = levelComplete(state, session.areaId, session.levelId, stars, session.score);
+
+  // 关末勋章评估：检测 area_*/all_math/first_pass/perfect 等通关类勋章
+  // levelComplete 更新了 progress，此前 handleAnswer 的 evaluate 看不到本次通关结果
+  const newBadges = evaluate(state);
+  if (newBadges.length > 0) {
+    state = { ...state, badges: [...state.badges, ...newBadges] };
+    newBadges.forEach((bid) => {
+      const badge = BADGES.find((b) => b.id === bid);
+      if (badge) {
+        audio.play('badge');
+        showToast(`🏅 获得新勋章：${badge.name}！`, 'success');
+      }
+    });
+  }
+
   store.save(state);
   store.flush();
 

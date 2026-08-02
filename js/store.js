@@ -167,15 +167,133 @@ export function flush() {
 
 let currentState = null;
 
+/**
+ * 合并数学区域进度：每关取 stars/bestScore/attempts 的 max，passed 取或。
+ * 数学区域结构：{ [levelId]: { stars, bestScore, passed, attempts } }
+ */
+function mergeMathArea(baseArea, locArea) {
+  const merged = { ...(baseArea && typeof baseArea === 'object' ? baseArea : {}) };
+  if (!locArea || typeof locArea !== 'object') return merged;
+  for (const lvId of Object.keys(locArea)) {
+    const b = merged[lvId] ?? { stars: 0, bestScore: 0, passed: false, attempts: 0 };
+    const l = locArea[lvId];
+    if (!l || typeof l !== 'object') continue;
+    merged[lvId] = {
+      stars: Math.max(b.stars ?? 0, l.stars ?? 0),
+      bestScore: Math.max(b.bestScore ?? 0, l.bestScore ?? 0),
+      passed: (b.passed ?? false) || (l.passed ?? false),
+      attempts: Math.max(b.attempts ?? 0, l.attempts ?? 0),
+    };
+  }
+  return merged;
+}
+
+/**
+ * 合并语文/英语进度：mastered 取并集，attempts/correct 取 max。
+ * 结构：{ mastered: [], attempts, correct }
+ */
+function mergeSubjectProgress(baseArea, locArea) {
+  const base = baseArea && typeof baseArea === 'object' ? baseArea : { mastered: [], attempts: 0, correct: 0 };
+  const loc = locArea && typeof locArea === 'object' ? locArea : { mastered: [], attempts: 0, correct: 0 };
+  const baseSet = new Set(Array.isArray(base.mastered) ? base.mastered : []);
+  const locSet = new Set(Array.isArray(loc.mastered) ? loc.mastered : []);
+  return {
+    mastered: [...new Set([...baseSet, ...locSet])],
+    attempts: Math.max(base.attempts ?? 0, loc.attempts ?? 0),
+    correct: Math.max(base.correct ?? 0, loc.correct ?? 0),
+  };
+}
+
+/**
+ * 合并整个 progress 对象（数学区域 + 语文 + 英语）。
+ */
+function mergeProgress(baseProg, locProg) {
+  const base = (baseProg && typeof baseProg === 'object') ? { ...baseProg } : {};
+  const loc = (locProg && typeof locProg === 'object') ? locProg : {};
+  const result = { ...base };
+  for (const areaId of Object.keys(loc)) {
+    const locArea = loc[areaId];
+    if (!locArea || typeof locArea !== 'object') continue;
+    if (areaId === 'chinese' || areaId === 'english') {
+      result[areaId] = mergeSubjectProgress(base[areaId], locArea);
+    } else {
+      result[areaId] = mergeMathArea(base[areaId], locArea);
+    }
+  }
+  return result;
+}
+
+/**
+ * 合并错题列表：按 id 去重，同 id 取较新 ts / max retries / mastered 取或。
+ */
+function mergeMistakes(baseList, locList) {
+  const byId = new Map();
+  const base = Array.isArray(baseList) ? baseList : [];
+  const loc = Array.isArray(locList) ? locList : [];
+  for (const m of base) byId.set(m.id, m);
+  for (const m of loc) {
+    const existing = byId.get(m.id);
+    if (!existing) {
+      byId.set(m.id, m);
+    } else {
+      byId.set(m.id, {
+        ...existing,
+        ts: Math.max(existing.ts ?? 0, m.ts ?? 0),
+        retries: Math.max(existing.retries ?? 0, m.retries ?? 0),
+        mastered: (existing.mastered ?? false) || (m.mastered ?? false),
+      });
+    }
+  }
+  return [...byId.values()];
+}
+
+/**
+ * 合并 local 与 remote state，字段级取 max / 并集，确保不丢数据。
+ * 解决 initStoreWithSupabase 中 remote 旧数据覆盖 local 新数据的问题。
+ */
+function mergeStates(localRaw, remoteRaw) {
+  if (!localRaw) return migrate(remoteRaw);
+  if (!remoteRaw) return migrate(localRaw);
+  const base = migrate(remoteRaw);
+  const loc = migrate(localRaw);
+  return {
+    ...base,
+    points: Math.max(base.points ?? 0, loc.points ?? 0),
+    totalAnswered: Math.max(base.totalAnswered ?? 0, loc.totalAnswered ?? 0),
+    totalCorrect: Math.max(base.totalCorrect ?? 0, loc.totalCorrect ?? 0),
+    streak: {
+      correct: loc.streak.correct,
+      day: {
+        count: loc.streak.day.count,
+        lastDate: loc.streak.day.lastDate,
+        best: Math.max(base.streak.day.best ?? 0, loc.streak.day.best ?? 0),
+      },
+    },
+    progress: mergeProgress(base.progress, loc.progress),
+    badges: [...new Set([...(base.badges ?? []), ...(loc.badges ?? [])])],
+    mistakes: mergeMistakes(base.mistakes ?? [], loc.mistakes ?? []),
+    settings: loc.settings,
+  };
+}
+
 export async function initStoreWithSupabase() {
   const user = await getUser();
   if (user) {
     const remoteState = await fetchUserState(user.id);
-    if (remoteState) {
+    const localState = loadFromLocal();
+    if (remoteState && localState && localState.version) {
+      // 两端都有有效数据：字段级合并，不丢数据
+      currentState = mergeStates(localState, remoteState);
+    } else if (remoteState) {
       currentState = migrate(remoteState);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(currentState));
     } else {
-      currentState = loadFromLocal();
+      currentState = localState;
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(currentState));
+    // 合并后回写 remote，保持两端一致
+    if (remoteState && localState && localState.version) {
+      const mergedUser = await getUser();
+      if (mergedUser) saveUserState(mergedUser.id, currentState);
     }
   } else {
     currentState = loadFromLocal();
