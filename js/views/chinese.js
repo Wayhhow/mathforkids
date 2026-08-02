@@ -462,6 +462,20 @@ function finishSession(session, root) {
   const stars = starsOf(session.correctCount, QUESTIONS_PER_SESSION);
   const passed = stars > 0;
 
+  // 关末勋章评估（满足 badge.js 契约：关末也评估一次）
+  const newBadges = evaluate(state);
+  if (newBadges.length > 0) {
+    state = { ...state, badges: [...state.badges, ...newBadges] };
+    newBadges.forEach((bid) => {
+      const badge = BADGES.find((b) => b.id === bid);
+      if (badge) {
+        audio.play('badge');
+        showToast(`🏅 获得新勋章：${badge.name}！`);
+      }
+    });
+    store.save(state);
+  }
+
   // 刷新状态
   store.flush();
 

@@ -66,12 +66,18 @@ export async function fetchUserState(userId) {
  */
 export async function saveUserState(userId, state) {
   if (!supabase) return;
-  const { error } = await supabase
-    .from('user_state')
-    .upsert({ user_id: userId, state }, { onConflict: 'user_id' });
-  if (error) {
-    console.error('Save user state error:', error);
-  }
+  await withRetry(
+    async () => {
+      const { error } = await supabase
+        .from('user_state')
+        .upsert(
+          { user_id: userId, state, updated_at: new Date().toISOString() },
+          { onConflict: 'user_id' }
+        );
+      if (error) throw error;
+    },
+    'Save user state'
+  );
 }
 
 /**
@@ -93,11 +99,54 @@ export async function saveQuizRecord(record) {
     created_at: new Date().toISOString()
   };
 
-  const { error } = await supabase
-    .from('quiz_records')
-    .insert([recordToSave]);
+  await withRetry(
+    async () => {
+      const { error } = await supabase
+        .from('quiz_records')
+        .insert([recordToSave]);
+      if (error) throw error;
+    },
+    'Save quiz record'
+  );
+}
 
-  if (error) {
-    console.error('Save quiz record error:', error);
+// ===== 同步可靠性：重试 + 失败提示 =====
+
+const MAX_RETRIES = 2;
+const RETRY_BASE_MS = 500;
+
+/**
+ * 指数退避重试封装。最多 MAX_RETRIES 次重试（共 MAX_RETRIES+1 次尝试）。
+ * 最终失败时通过 toast 提示用户，避免静默丢数据。
+ */
+async function withRetry(fn, label) {
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (attempt === MAX_RETRIES) {
+        console.error(`${label} failed after ${MAX_RETRIES + 1} attempts:`, e);
+        notifySyncFailure();
+        return null;
+      }
+      await new Promise((r) => setTimeout(r, RETRY_BASE_MS * Math.pow(2, attempt)));
+    }
   }
+}
+
+/**
+ * 同步失败的非阻塞提示（不依赖框架，直接操作 toast-root）。
+ */
+function notifySyncFailure() {
+  const root = document.getElementById('toast-root');
+  if (!root) return;
+  const toast = document.createElement('div');
+  toast.className = 'toast info';
+  toast.textContent = '⚠️ 数据同步失败，请检查网络后刷新页面';
+  toast.style.pointerEvents = 'auto';
+  root.appendChild(toast);
+  setTimeout(() => {
+    toast.classList.add('leaving');
+    setTimeout(() => toast.remove(), 400);
+  }, 4000);
 }
